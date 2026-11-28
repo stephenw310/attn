@@ -350,12 +350,24 @@ export function useMailData(
   }, [])
 
   useEffect(() => {
-    if (!window.attn) return
-    window.attn.sync
+    const bridge = window.attn
+    if (!bridge) return
+    let acceptSnapshot = true
+    const unsubscribe = bridge.sync.onState((next) => {
+      acceptSnapshot = false
+      setSync(next)
+    })
+    // A state event can arrive before the initial IPC response.
+    void bridge.sync
       .getState()
-      .then(setSync)
+      .then((next) => {
+        if (acceptSnapshot) setSync(next)
+      })
       .catch(() => {})
-    return window.attn.sync.onState(setSync)
+    return () => {
+      acceptSnapshot = false
+      unsubscribe()
+    }
   }, [])
 
   useEffect(() => {
