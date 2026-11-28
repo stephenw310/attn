@@ -78,6 +78,14 @@ for (const appearance of ['Light', 'Dark']) {
     await expect(page.getByTestId('snooze-picker')).toHaveCount(0)
     await expect(page.getByTestId('thread-row')).toHaveCount(8)
 
+    await setSyncState(app, { phase: 'checking' })
+    await page.getByTestId('status-content').click()
+    const syncDetails = page.getByTestId('status-details')
+    await expect(syncDetails.getByRole('heading')).toHaveText('Checking for new mail')
+    await expect(syncDetails).toContainText('Fetching and applying Gmail changes.')
+    await capture('sync-checking', 'status-details')
+    await page.keyboard.press('Escape')
+
     await setSyncState(app, {
       phase: 'indexing',
       stage: 'lifetime',

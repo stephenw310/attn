@@ -1,6 +1,6 @@
-import { TEST_CHANNELS } from '../src/shared/ipc'
+import { IPC_CHANNELS, TEST_CHANNELS } from '../src/shared/ipc'
 import { expect, test } from './electron'
-import { emitSeam, setSyncState } from './seams'
+import { emitSeam, expectResponseHeld, flushRendererIpc, holdNextResponse, setSyncState } from './seams'
 
 test.use({ seed: 'fixtures/seed-inbox.json' })
 
@@ -196,6 +196,22 @@ test('shows phased sync progress and keeps error details behind an accessible co
   await page.getByTestId('status-retry').click()
   await expect(status).toHaveAttribute('data-status', 'offline')
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(status).toHaveAttribute('data-status', 'live')
+})
+
+test('keeps Live when a stale Checking response arrives after sync finishes', async ({ app, page }) => {
+  const status = page.getByTestId('status-note')
+  await expect(page.getByTestId('thread-row')).toHaveCount(8)
+  await setSyncState(app, { phase: 'checking' })
+  await expect(status).toHaveAttribute('data-status', 'checking')
+
+  const release = await holdNextResponse(app, IPC_CHANNELS.syncGetState)
+  await page.reload()
+  await expectResponseHeld(app)
+  await setSyncState(app, { phase: 'idle' })
+  await release()
+  await flushRendererIpc(page)
+
   await expect(status).toHaveAttribute('data-status', 'live')
 })
 
