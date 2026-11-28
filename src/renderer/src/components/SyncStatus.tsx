@@ -223,9 +223,13 @@ export function SyncStatus(props: SyncStatusProps): React.JSX.Element {
                 ? 'Syncing mail'
                 : displayState === 'offline'
                   ? 'Offline'
-                  : 'All changes synced'}
+                  : displayState === 'checking'
+                    ? 'Checking for new mail'
+                    : 'All changes synced'}
           </h2>
-          <p className="break-words text-[11px] leading-[1.65]">{title}</p>
+          <p className="break-words text-[11px] leading-[1.65]">
+            {displayState === 'checking' ? 'Fetching and applying Gmail changes.' : title}
+          </p>
           <button
             type="button"
             onClick={closeDetails}
